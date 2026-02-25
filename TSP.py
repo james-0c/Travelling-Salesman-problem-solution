@@ -39,9 +39,10 @@ def show_path(path_, starting_city, w=35, h=15): #plot the TSP's path over the m
 
 ####### Simulated Annealing Portion #######
 
-def TempSchedule(t, a, T_0): #simulated annealing temp schedule, t is likely just the iteration loop we runnin
-    Temp = (a**(t))*T_0
-    return Temp
+def TempSchedule(t, a, T_0, Tmin=1e-12): #simulated annealing temp schedule, t is likely just the iteration loop we runnin
+    #Temp = (a**(t))*T_0
+    #return Temp
+    return max(T_0 * (a**t), Tmin)
 
 
 
@@ -55,7 +56,7 @@ def PairwiseExchange(List1): #this function likely isn't working properly.
     r1 = random.randint(0, len(SwappedList)-1)
     r2 = random.randint(0, len(SwappedList)-1)
     if r1 == r2:
-        r2 = random.randint(0, range(SwappedList)-1)
+        r2 = random.randint(0, len(SwappedList)-1)
     else:
         SwappedList[r1], SwappedList[r2] = SwappedList[r2], SwappedList[r1]
     return SwappedList
@@ -81,31 +82,46 @@ def PathLength(Path):
 
 def ProbFunction(d_new, d_old, N, a, T_0): #needs to actually be tested.
 
-    RandomNumber = random.random()
-    P = math.exp((-((d_new - d_old)/TempSchedule(N, a, T_0))))
+    if d_new < d_old:
+        return True
+
+    exponent = -((d_new - d_old)/TempSchedule(N, a, T_0))
     
+    if exponent < -700:
+        return False
+    
+    P = math.exp(exponent)
+    RandomNumber = random.random()
     if RandomNumber <= P:
         return True
     else:
         return False
+    
+    
 
 
 
 def SimulatedAnnealing(a, T_0, N, n): #N is timesteps, T_0 is starting temperature, a is decay factor, n is number of cities
-    count = 0
+
     CurrentPath = RandomPath(capitals_list, n)
-    while count < N: 
+    for t in range(N):
+
+        T = TempSchedule(t, a, T_0)
+
+        if T < 1e-6:
+            break
+
         ProposedPath = PairwiseExchange(CurrentPath)
+
         d_old = PathLength(CurrentPath)
         d_new = PathLength(ProposedPath)
-        Probability = ProbFunction(d_new, d_old, N, a, T_0)
-        if Probability is True:
-            NewPath = ProposedPath.copy()
-            CurrentPath = NewPath
-            return CurrentPath
-        else:
-            return CurrentPath
+
+        if ProbFunction(d_new, d_old, t, a, T_0):
+            CurrentPath = ProposedPath
+
+    return CurrentPath
         
-path = SimulatedAnnealing(0.97, 1000, 500, 5)
+path = SimulatedAnnealing(0.9999, 1e+10, 1000000000000, 30)
 print(path)
+print(PathLength(path))
 show_path(path, path[0])
